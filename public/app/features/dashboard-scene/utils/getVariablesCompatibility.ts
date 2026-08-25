@@ -1,6 +1,5 @@
 import { type TypedVariableModel, type VariableModel } from '@grafana/data';
 import { type SceneObject, SceneVariableSet, sceneGraph } from '@grafana/scenes';
-
 import { setVariablesCompatibilityImpl } from 'app/features/templating/variablesCompatibilityRegistry';
 
 import { DashboardScene } from '../scene/DashboardScene';

@@ -5,7 +5,7 @@ import { type VizPanel } from '@grafana/scenes';
 import { usePanelCombinedRules } from 'app/features/alerting/unified/hooks/usePanelCombinedRules';
 import { type AlertingRule, type CombinedRule } from 'app/types/unified-alerting';
 
-import { promAlertStateToAlertState } from '../../../../scene/AlertStatesDataLayer';
+import { promAlertStateToAlertState } from '../../../../scene/promAlertState';
 import { getDashboardSceneFor, getPanelIdForVizPanel } from '../../../../utils/utils';
 import { type PanelDataPaneNext } from '../../PanelDataPaneNext';
 import { type AlertingState } from '../QueryEditorContext';

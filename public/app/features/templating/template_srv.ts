@@ -18,7 +18,6 @@ import {
 import { sceneGraph, type VariableCustomFormatterFn, type SceneObject } from '@grafana/scenes';
 import { VariableFormatID } from '@grafana/schema';
 
-import { getVariablesCompatibilityImpl } from './variablesCompatibilityRegistry';
 import { variableAdapters } from '../variables/adapters';
 import { ALL_VARIABLE_TEXT, ALL_VARIABLE_VALUE } from '../variables/constants';
 import { isAdHoc } from '../variables/guard';
@@ -28,6 +27,7 @@ import { variableRegex } from '../variables/utils';
 import { getFieldAccessor } from './fieldAccessorCache';
 import { formatVariableValue } from './formatVariableValue';
 import { macroRegistry } from './macroRegistry';
+import { getVariablesCompatibilityImpl } from './variablesCompatibilityRegistry';
 
 /**
  * Internal regex replace function

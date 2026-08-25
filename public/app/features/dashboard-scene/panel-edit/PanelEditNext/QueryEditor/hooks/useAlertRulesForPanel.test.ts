@@ -4,7 +4,7 @@ import { AlertState } from '@grafana/data';
 import { type VizPanel } from '@grafana/scenes';
 import { PromAlertingRuleState, PromRuleType } from 'app/types/unified-alerting-dto';
 
-import { promAlertStateToAlertState } from '../../../../scene/AlertStatesDataLayer';
+import { promAlertStateToAlertState } from '../../../../scene/promAlertState';
 import { getDashboardSceneFor, getPanelIdForVizPanel } from '../../../../utils/utils';
 import { type PanelDataPaneNext } from '../../PanelDataPaneNext';
 
@@ -12,7 +12,7 @@ import { useAlertRulesForPanel } from './useAlertRulesForPanel';
 
 // Mock dependencies
 jest.mock('app/features/alerting/unified/hooks/usePanelCombinedRules');
-jest.mock('../../../../scene/AlertStatesDataLayer');
+jest.mock('../../../../scene/promAlertState');
 jest.mock('../../../../utils/utils');
 
 const mockUsePanelCombinedRules = jest.fn();

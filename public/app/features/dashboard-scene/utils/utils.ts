@@ -42,6 +42,7 @@ import { type DashboardSceneState } from '../scene/types/dashboard';
 
 import { getQueryRunnerFor } from './getQueryRunnerFor';
 
+// eslint-disable-next-line no-barrel-files/no-barrel-files -- kept for the many existing importers; the implementation lives in a leaf module so boot-time callers can import it without the scene graph this file pulls in
 export { getQueryRunnerFor };
 
 export const NEW_PANEL_HEIGHT = 8;

@@ -29,29 +29,33 @@ const CentralAlertHistorySceneExposedComponent = lazyExposedComponent(
     )
 );
 
-const CreateAlertFromPanelExposedComponent = lazyExposedComponent(() =>
-  import('app/features/alerting/unified/extensions/CreateAlertFromPanelExposedComponent').then((m) => ({
-    default: m.CreateAlertFromPanelExposedComponent,
-  }))
-);
+const CreateAlertFromPanelExposedComponent = lazyExposedComponent(async () => {
+  const { CreateAlertFromPanelExposedComponent } = await import(
+    'app/features/alerting/unified/extensions/CreateAlertFromPanelExposedComponent'
+  );
+  return { default: CreateAlertFromPanelExposedComponent };
+});
 
-const AddToDashboardFormExposedComponent = lazyExposedComponent(() =>
-  import('app/features/dashboard-scene/addToDashboard/AddToDashboardFormExposedComponent').then((m) => ({
-    default: m.AddToDashboardFormExposedComponent,
-  }))
-);
+const AddToDashboardFormExposedComponent = lazyExposedComponent(async () => {
+  const { AddToDashboardFormExposedComponent } = await import(
+    'app/features/dashboard-scene/addToDashboard/AddToDashboardFormExposedComponent'
+  );
+  return { default: AddToDashboardFormExposedComponent };
+});
 
-const OpenQueryLibraryExposedComponent = lazyExposedComponent(() =>
-  import('app/features/explore/QueryLibrary/OpenQueryLibraryExposedComponent').then((m) => ({
-    default: m.OpenQueryLibraryExposedComponent,
-  }))
-);
+const OpenQueryLibraryExposedComponent = lazyExposedComponent(async () => {
+  const { OpenQueryLibraryExposedComponent } = await import(
+    'app/features/explore/QueryLibrary/OpenQueryLibraryExposedComponent'
+  );
+  return { default: OpenQueryLibraryExposedComponent };
+});
 
-const PrometheusQueryResultsContainer = lazyExposedComponent(() =>
-  import('app/features/explore/RawPrometheus/PrometheusQueryResultsContainer').then((m) => ({
-    default: m.PrometheusQueryResultsContainer,
-  }))
-);
+const PrometheusQueryResultsContainer = lazyExposedComponent(async () => {
+  const { PrometheusQueryResultsContainer } = await import(
+    'app/features/explore/RawPrometheus/PrometheusQueryResultsContainer'
+  );
+  return { default: PrometheusQueryResultsContainer };
+});
 
 function initRegistries(apps: AppPluginConfig[]): PluginExtensionRegistries {
   const addedComponentsRegistry = new AddedComponentsRegistry(apps);

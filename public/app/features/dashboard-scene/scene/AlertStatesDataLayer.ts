@@ -27,8 +27,6 @@ import { getDashboardSceneFor } from '../utils/utils';
 
 import { promAlertStateToAlertState } from './promAlertState';
 
-export { promAlertStateToAlertState };
-
 interface AlertStatesDataLayerState extends SceneDataLayerProviderState {}
 
 export class AlertStatesDataLayer
