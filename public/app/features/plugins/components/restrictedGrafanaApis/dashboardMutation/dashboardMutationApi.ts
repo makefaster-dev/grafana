@@ -12,46 +12,70 @@
  */
 
 import type { DashboardMutationAPI } from '@grafana/data';
-import { DashboardMutationClient } from 'app/features/dashboard-scene/mutation-api/DashboardMutationClient';
 import { provideMutationClientFactory } from 'app/features/dashboard-scene/mutation-api/clientBridge';
 import type { MutationClient, MutationRequest } from 'app/features/dashboard-scene/mutation-api/types';
 import type { DashboardScene } from 'app/features/dashboard-scene/scene/DashboardScene';
-import { NotebookMutationClient } from 'app/features/notebook/mutation-api/NotebookMutationClient';
 import type { NotebookScene } from 'app/features/notebook/scene/NotebookScene';
 
 import { allMutationCommands } from './commandRegistry';
 
 let _client: MutationClient | null = null;
+// Tracks the in-flight client creation, so `execute` calls that race the
+// lazily imported client implementation wait for it instead of failing.
+let _clientPromise: Promise<MutationClient | null> | null = null;
 
+// The client classes are imported on demand: they reach deep into the
+// dashboard-scene and notebook graphs, and this module is evaluated at boot.
+// The factory has to return the teardown synchronously, so the creation is
+// tracked with a promise the API methods await.
 provideMutationClientFactory((sceneObject, resource) => {
-  try {
-    if (resource === 'notebook') {
+  const clientPromise = (async () => {
+    try {
+      if (resource === 'notebook') {
+        const { NotebookMutationClient } = await import('app/features/notebook/mutation-api/NotebookMutationClient');
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the bridge erases the scene type; `resource` is what says which it is
+        return new NotebookMutationClient(sceneObject as NotebookScene);
+      }
+      const { DashboardMutationClient } = await import(
+        'app/features/dashboard-scene/mutation-api/DashboardMutationClient'
+      );
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the bridge erases the scene type; `resource` is what says which it is
-      _client = new NotebookMutationClient(sceneObject as NotebookScene);
-    } else {
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the bridge erases the scene type; `resource` is what says which it is
-      _client = new DashboardMutationClient(sceneObject as DashboardScene);
+      return new DashboardMutationClient(sceneObject as DashboardScene);
+    } catch (error) {
+      console.error('Failed to register Dashboard Mutation API:', error);
+      return null;
     }
-  } catch (error) {
-    console.error('Failed to register Dashboard Mutation API:', error);
-  }
+  })();
+
+  _clientPromise = clientPromise;
+  clientPromise.then((client) => {
+    // Only publish the client if this document is still the mounted one.
+    if (_clientPromise === clientPromise) {
+      _client = client;
+    }
+  });
 
   return () => {
-    _client = null;
+    if (_clientPromise === clientPromise) {
+      _clientPromise = null;
+      _client = null;
+    }
   };
 });
 
 /** @internal — exposed only for unit tests that need to inject a mock client. */
 export function setDashboardMutationClientForTests(client: MutationClient | null): void {
   _client = client;
+  _clientPromise = client ? Promise.resolve(client) : null;
 }
 
 export const dashboardMutationApi: DashboardMutationAPI = {
-  execute: (mutation: MutationRequest) => {
-    if (!_client) {
-      return Promise.reject(new Error('Dashboard Mutation API is not available. No dashboard is currently loaded.'));
+  execute: async (mutation: MutationRequest) => {
+    const client = _client ?? (_clientPromise ? await _clientPromise : null);
+    if (!client) {
+      throw new Error('Dashboard Mutation API is not available. No dashboard is currently loaded.');
     }
-    return _client.execute(mutation);
+    return client.execute(mutation);
   },
   getPayloadSchema: (commandId: string) => {
     const normalized = commandId.toUpperCase();

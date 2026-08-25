@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom-v5-compat';
 
 import { isTruthy } from '@grafana/data';
@@ -13,7 +13,6 @@ import { ROUTES as CONNECTIONS_ROUTES } from 'app/features/connections/constants
 import { getRoutes as getDataConnectionsRoutes } from 'app/features/connections/routes';
 import { DASHBOARD_LIBRARY_ROUTES } from 'app/features/dashboard/dashgrid/types';
 import { DATASOURCES_ROUTES } from 'app/features/datasources/constants';
-import { ConfigureIRM } from 'app/features/gops/configuration-tracker/components/ConfigureIRM';
 import { NOTEBOOKS_BASE_URL } from 'app/features/notebook/urls';
 import { getRoutes as getPluginCatalogRoutes } from 'app/features/plugins/admin/routes';
 import { getAppPluginRoutes } from 'app/features/plugins/routes';
@@ -22,6 +21,14 @@ import { AccessControlAction } from 'app/types/accessControl';
 import { DashboardRoutes } from 'app/types/dashboard';
 
 import { SafeDynamicImport } from '../core/components/DynamicImports/SafeDynamicImport';
+
+// Loaded lazily so the configuration-tracker feature stays off the boot
+// bundle; it only renders on one landing page header.
+const ConfigureIRM = lazy(() =>
+  import('app/features/gops/configuration-tracker/components/ConfigureIRM').then((m) => ({
+    default: m.ConfigureIRM,
+  }))
+);
 import { type RouteDescriptor } from '../core/navigation/types';
 import { getPublicDashboardRoutes } from '../features/dashboard/routes';
 import { getProvisioningRoutes } from '../features/provisioning/utils/routes';
@@ -246,7 +253,13 @@ export function getAppRoutes(): RouteDescriptor[] {
         return (
           <NavLandingPage
             navId="alerts-and-incidents"
-            header={(!isOpenSourceEdition() && isAdmin()) || isLocalDevEnv() ? <ConfigureIRM /> : undefined}
+            header={
+              (!isOpenSourceEdition() && isAdmin()) || isLocalDevEnv() ? (
+                <Suspense fallback={null}>
+                  <ConfigureIRM />
+                </Suspense>
+              ) : undefined
+            }
           />
         );
       },

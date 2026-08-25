@@ -21,9 +21,13 @@ import { prometheusRuleType } from 'app/features/alerting/unified/utils/rules';
 import { dispatch } from 'app/store/store';
 import { AccessControlAction } from 'app/types/accessControl';
 import { type RuleNamespace } from 'app/types/unified-alerting';
-import { PromAlertingRuleState, type PromRuleGroupDTO } from 'app/types/unified-alerting-dto';
+import { type PromRuleGroupDTO } from 'app/types/unified-alerting-dto';
 
 import { getDashboardSceneFor } from '../utils/utils';
+
+import { promAlertStateToAlertState } from './promAlertState';
+
+export { promAlertStateToAlertState };
 
 interface AlertStatesDataLayerState extends SceneDataLayerProviderState {}
 
@@ -202,11 +206,3 @@ export class AlertStatesDataLayer
   };
 }
 
-export function promAlertStateToAlertState(state: PromAlertingRuleState): AlertState {
-  if (state === PromAlertingRuleState.Firing) {
-    return AlertState.Alerting;
-  } else if (state === PromAlertingRuleState.Pending) {
-    return AlertState.Pending;
-  }
-  return AlertState.OK;
-}

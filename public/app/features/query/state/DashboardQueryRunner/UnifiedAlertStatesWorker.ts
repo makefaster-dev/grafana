@@ -9,7 +9,7 @@ import { ungroupRulesByFileName } from 'app/features/alerting/unified/api/promet
 import { Annotation } from 'app/features/alerting/unified/utils/constants';
 import { GRAFANA_RULES_SOURCE_NAME } from 'app/features/alerting/unified/utils/datasource';
 import { prometheusRuleType } from 'app/features/alerting/unified/utils/rules';
-import { promAlertStateToAlertState } from 'app/features/dashboard-scene/scene/AlertStatesDataLayer';
+import { promAlertStateToAlertState } from 'app/features/dashboard-scene/scene/promAlertState';
 import { dispatch } from 'app/store/store';
 import { AccessControlAction } from 'app/types/accessControl';
 import { type RuleNamespace } from 'app/types/unified-alerting';

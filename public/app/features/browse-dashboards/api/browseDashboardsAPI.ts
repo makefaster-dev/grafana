@@ -31,7 +31,6 @@ import {
   type FolderListItemDTO,
 } from 'app/types/folders';
 
-import { getDashboardScenePageStateManager } from '../../dashboard-scene/pages/DashboardScenePageStateManager';
 import { deletedDashboardsCache } from '../../search/service/deletedDashboardsCache';
 import { refetchChildren, refreshParents } from '../state/actions';
 import { findItem } from '../state/utils';
@@ -387,6 +386,11 @@ export const browseDashboardsAPI = createApi({
     deleteDashboards: builder.mutation<void, DeleteDashboardsArgs>({
       invalidatesTags: invalidateFolderListOnSuccess,
       queryFn: async ({ dashboardUIDs }) => {
+        // Imported on demand so this store module, which is loaded at boot,
+        // does not pull the dashboard-scene graph into the initial bundle.
+        const { getDashboardScenePageStateManager } = await import(
+          '../../dashboard-scene/pages/DashboardScenePageStateManager'
+        );
         const pageStateManager = getDashboardScenePageStateManager();
         let deletedCount = 0;
         const deletedDashboardUIDs: string[] = [];

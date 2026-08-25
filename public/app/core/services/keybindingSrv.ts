@@ -4,8 +4,6 @@ import { type LocationService } from '@grafana/runtime';
 import { appEvents } from 'app/core/app_events';
 import { getExploreUrl } from 'app/core/utils/explore';
 import { toggleMockApiAndReload, togglePseudoLocale } from 'app/dev-utils';
-import { SaveDashboardDrawer } from 'app/features/dashboard/components/SaveDashboard/SaveDashboardDrawer';
-import { ShareModal } from 'app/features/dashboard/components/ShareModal/ShareModal';
 import { type DashboardModel } from 'app/features/dashboard/state/DashboardModel';
 
 import { getTimeSrv } from '../../features/dashboard/services/TimeSrv';
@@ -271,8 +269,13 @@ export class KeybindingSrv {
       dashboard.startRefresh();
     });
 
-    this.bind('mod+s', () => {
+    this.bind('mod+s', async () => {
       if (dashboard.meta.canSave) {
+        // Imported on demand so the save drawer (and the dashboard graph behind
+        // it) stays out of the boot bundle.
+        const { SaveDashboardDrawer } = await import(
+          'app/features/dashboard/components/SaveDashboard/SaveDashboardDrawer'
+        );
         appEvents.publish(
           new ShowModalReactEvent({
             component: SaveDashboardDrawer,
@@ -350,8 +353,12 @@ export class KeybindingSrv {
     });
 
     // share panel
-    this.bindWithPanelId('p s', (panelId) => {
+    this.bindWithPanelId('p s', async (panelId) => {
       const panelInfo = dashboard.getPanelInfoById(panelId);
+
+      // Imported on demand so the share modal (and the dashboard/sharing graph
+      // behind it) stays out of the boot bundle.
+      const { ShareModal } = await import('app/features/dashboard/components/ShareModal/ShareModal');
 
       appEvents.publish(
         new ShowModalReactEvent({

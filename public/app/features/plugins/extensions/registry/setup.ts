@@ -1,11 +1,8 @@
 /* eslint-disable @grafana/i18n/no-untranslated-strings */
+import { type ComponentType, createElement, lazy, Suspense } from 'react';
+
 import { type AppPluginConfig, PluginExtensionExposedComponents } from '@grafana/data';
 import { getAppPluginMetas, getCachedPromise } from '@grafana/runtime/internal';
-import CentralAlertHistorySceneExposedComponent from 'app/features/alerting/unified/components/rules/central-state-history/CentralAlertHistorySceneExposedComponent';
-import { CreateAlertFromPanelExposedComponent } from 'app/features/alerting/unified/extensions/CreateAlertFromPanelExposedComponent';
-import { AddToDashboardFormExposedComponent } from 'app/features/dashboard-scene/addToDashboard/AddToDashboardFormExposedComponent';
-import { OpenQueryLibraryExposedComponent } from 'app/features/explore/QueryLibrary/OpenQueryLibraryExposedComponent';
-import { PrometheusQueryResultsContainer } from 'app/features/explore/RawPrometheus/PrometheusQueryResultsContainer';
 
 import { getCoreExtensionConfigurations } from '../getCoreExtensionConfigurations';
 
@@ -14,6 +11,47 @@ import { AddedFunctionsRegistry } from './AddedFunctionsRegistry';
 import { AddedLinksRegistry } from './AddedLinksRegistry';
 import { ExposedComponentsRegistry } from './ExposedComponentsRegistry';
 import { type PluginExtensionRegistries } from './types';
+
+// The core exposed components are only ever rendered on demand by plugins, so
+// they are loaded lazily to keep their (often heavy) feature graphs off the
+// eagerly loaded boot bundle.
+function lazyExposedComponent<P extends {}>(loader: () => Promise<{ default: ComponentType<P> }>): ComponentType<P> {
+  const Component = lazy(loader);
+  return function LazyExposedComponent(props: P) {
+    return createElement(Suspense, { fallback: null }, createElement(Component, props));
+  };
+}
+
+const CentralAlertHistorySceneExposedComponent = lazyExposedComponent(
+  () =>
+    import(
+      'app/features/alerting/unified/components/rules/central-state-history/CentralAlertHistorySceneExposedComponent'
+    )
+);
+
+const CreateAlertFromPanelExposedComponent = lazyExposedComponent(() =>
+  import('app/features/alerting/unified/extensions/CreateAlertFromPanelExposedComponent').then((m) => ({
+    default: m.CreateAlertFromPanelExposedComponent,
+  }))
+);
+
+const AddToDashboardFormExposedComponent = lazyExposedComponent(() =>
+  import('app/features/dashboard-scene/addToDashboard/AddToDashboardFormExposedComponent').then((m) => ({
+    default: m.AddToDashboardFormExposedComponent,
+  }))
+);
+
+const OpenQueryLibraryExposedComponent = lazyExposedComponent(() =>
+  import('app/features/explore/QueryLibrary/OpenQueryLibraryExposedComponent').then((m) => ({
+    default: m.OpenQueryLibraryExposedComponent,
+  }))
+);
+
+const PrometheusQueryResultsContainer = lazyExposedComponent(() =>
+  import('app/features/explore/RawPrometheus/PrometheusQueryResultsContainer').then((m) => ({
+    default: m.PrometheusQueryResultsContainer,
+  }))
+);
 
 function initRegistries(apps: AppPluginConfig[]): PluginExtensionRegistries {
   const addedComponentsRegistry = new AddedComponentsRegistry(apps);
