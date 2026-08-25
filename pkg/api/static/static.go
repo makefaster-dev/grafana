@@ -17,6 +17,7 @@ package httpstatic
 
 import (
 	"fmt"
+	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -199,8 +200,63 @@ func staticHandler(ctx *web.Context, log log.Logger, opt StaticOptions) bool {
 		opt.AddHeaders(ctx)
 	}
 
+	if cf, cfi, encoding := openPrecompressed(ctx.Req, opt.FileSystem, file); cf != nil {
+		defer func() {
+			if err := cf.Close(); err != nil {
+				log.Error("Failed to close file", "error", err)
+			}
+		}()
+
+		if ctype := mime.TypeByExtension(path.Ext(file)); ctype != "" {
+			ctx.Resp.Header().Set("Content-Type", ctype)
+		}
+		ctx.Resp.Header().Set("Content-Encoding", encoding)
+		ctx.Resp.Header().Add("Vary", "Accept-Encoding")
+		http.ServeContent(ctx.Resp, ctx.Req, file, cfi.ModTime(), cf)
+		return true
+	}
+
 	http.ServeContent(ctx.Resp, ctx.Req, file, fi.ModTime(), f)
 	return true
+}
+
+// precompressedExts are the static text asset extensions for which the build
+// pre-generates compressed siblings (see scripts/build/precompress-assets.mjs).
+var precompressedExts = map[string]bool{
+	".js":   true,
+	".css":  true,
+	".svg":  true,
+	".json": true,
+	".html": true,
+	".txt":  true,
+	".map":  true,
+}
+
+// openPrecompressed returns a pre-compressed sibling (file.br or file.gz) of
+// the requested file when one exists and the client accepts that encoding,
+// preferring brotli. It returns nils when the original file should be served.
+func openPrecompressed(req *http.Request, fs http.FileSystem, file string) (http.File, os.FileInfo, string) {
+	if !precompressedExts[path.Ext(file)] {
+		return nil, nil, ""
+	}
+
+	acceptEncoding := req.Header.Get("Accept-Encoding")
+	for _, enc := range []struct{ name, suffix string }{{"br", ".br"}, {"gzip", ".gz"}} {
+		if !strings.Contains(acceptEncoding, enc.name) {
+			continue
+		}
+		cf, err := fs.Open(file + enc.suffix)
+		if err != nil {
+			continue
+		}
+		cfi, err := cf.Stat()
+		if err != nil || cfi.IsDir() {
+			_ = cf.Close()
+			continue
+		}
+		return cf, cfi, enc.name
+	}
+	return nil, nil, ""
 }
 
 // Static returns a middleware handler that serves static files in the given directory.
