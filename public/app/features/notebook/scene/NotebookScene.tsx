@@ -20,6 +20,9 @@ import {
 import { DashboardCursorSync } from '@grafana/schema';
 import { useStyles2 } from '@grafana/ui';
 import { createMutationClient } from 'app/features/dashboard-scene/mutation-api/clientBridge';
+// Side-effect import: registers the scene variables-compatibility impl this
+// scene needs once it sets window.__grafanaSceneContext.
+import 'app/features/dashboard-scene/utils/getVariablesCompatibility';
 import { getClosestVizPanel, getPanelIdForVizPanel } from 'app/features/dashboard-scene/utils/utils';
 
 import { canEditNotebooks } from '../permissions';

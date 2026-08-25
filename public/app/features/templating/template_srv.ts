@@ -18,7 +18,6 @@ import {
 import { sceneGraph, type VariableCustomFormatterFn, type SceneObject } from '@grafana/scenes';
 import { VariableFormatID } from '@grafana/schema';
 
-import { getVariablesCompatibility } from '../dashboard-scene/utils/getVariablesCompatibility';
 import { variableAdapters } from '../variables/adapters';
 import { ALL_VARIABLE_TEXT, ALL_VARIABLE_VALUE } from '../variables/constants';
 import { isAdHoc } from '../variables/guard';
@@ -28,6 +27,7 @@ import { variableRegex } from '../variables/utils';
 import { getFieldAccessor } from './fieldAccessorCache';
 import { formatVariableValue } from './formatVariableValue';
 import { macroRegistry } from './macroRegistry';
+import { getVariablesCompatibilityImpl } from './variablesCompatibilityRegistry';
 
 /**
  * Internal regex replace function
@@ -77,7 +77,10 @@ export class TemplateSrv implements BaseTemplateSrv {
   getVariables(): TypedVariableModel[] {
     // For scenes we have this backward compatiblity translation
     if (window.__grafanaSceneContext) {
-      return getVariablesCompatibility(window.__grafanaSceneContext);
+      const getVariablesCompatibility = getVariablesCompatibilityImpl();
+      if (getVariablesCompatibility) {
+        return getVariablesCompatibility(window.__grafanaSceneContext);
+      }
     }
 
     return this.dependencies.getVariables();

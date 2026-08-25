@@ -40,6 +40,11 @@ import { setDashboardPanelContext } from '../scene/setDashboardPanelContext';
 import { type DashboardDropTarget } from '../scene/types/DashboardDropTarget';
 import { type DashboardSceneState } from '../scene/types/dashboard';
 
+import { getQueryRunnerFor } from './getQueryRunnerFor';
+
+// eslint-disable-next-line no-barrel-files/no-barrel-files -- kept for the many existing importers; the implementation lives in a leaf module so boot-time callers can import it without the scene graph this file pulls in
+export { getQueryRunnerFor };
+
 export const NEW_PANEL_HEIGHT = 8;
 export const NEW_PANEL_WIDTH = 12;
 
@@ -244,23 +249,6 @@ export function getCurrentValueForOldIntervalModel(variable: IntervalVariableMod
   return intervals[0];
 }
 
-export function getQueryRunnerFor(sceneObject: SceneObject | undefined): SceneQueryRunner | undefined {
-  if (!sceneObject) {
-    return undefined;
-  }
-
-  const dataProvider = sceneObject.state.$data ?? sceneObject.parent?.state.$data;
-
-  if (dataProvider instanceof SceneQueryRunner) {
-    return dataProvider;
-  }
-
-  if (dataProvider instanceof SceneDataTransformer) {
-    return getQueryRunnerFor(dataProvider);
-  }
-
-  return undefined;
-}
 
 export function getDashboardSceneFor(sceneObject: SceneObject): DashboardScene {
   const root = sceneObject.getRoot();

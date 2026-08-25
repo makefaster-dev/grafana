@@ -9,10 +9,6 @@ import 'vendor/flot/jquery.flot.crosshair';
 import 'vendor/flot/jquery.flot.dashes';
 import 'vendor/flot/jquery.flot.gauge';
 
-import * as grafanaData from '@grafana/data';
-import * as grafanaRuntime from '@grafana/runtime';
-// eslint-disable-next-line no-restricted-imports
-import * as grafanaUIraw from '@grafana/ui';
 import TableModel from 'app/core/TableModel';
 import { appEvents } from 'app/core/app_events';
 import config from 'app/core/config';
@@ -27,12 +23,25 @@ import * as ticks from 'app/core/utils/ticks';
 
 // Help the 6.4 to 6.5 migration
 // The base classes were moved from @grafana/ui to @grafana/data
-// This exposes the same classes on both import paths
-const grafanaUI: Record<string, unknown> = grafanaUIraw;
-grafanaUI.PanelPlugin = grafanaData.PanelPlugin;
-grafanaUI.DataSourcePlugin = grafanaData.DataSourcePlugin;
-grafanaUI.AppPlugin = grafanaData.AppPlugin;
-grafanaUI.DataSourceApi = grafanaData.DataSourceApi;
+// This exposes the same classes on both import paths.
+//
+// The @grafana/* packages are imported lazily (like most entries in the map
+// below) so that sharing the full barrels with plugins does not force every
+// export of those packages into the eagerly loaded boot bundle: the app only
+// ships what its own code statically imports, and the complete barrel chunk is
+// fetched when a plugin actually asks for it.
+const loadGrafanaUI = () =>
+  Promise.all([
+    // eslint-disable-next-line no-restricted-imports
+    import('@grafana/ui'),
+    import('@grafana/data'),
+  ]).then(([grafanaUIraw, grafanaData]) => ({
+    ...grafanaUIraw,
+    PanelPlugin: grafanaData.PanelPlugin,
+    DataSourcePlugin: grafanaData.DataSourcePlugin,
+    AppPlugin: grafanaData.AppPlugin,
+    DataSourceApi: grafanaData.DataSourceApi,
+  }));
 
 const jQueryFlotDeps = [
   'jquery.flot.crosshair',
@@ -50,12 +59,12 @@ const jQueryFlotDeps = [
 export const sharedDependenciesMap = {
   '@emotion/css': () => import('@emotion/css'),
   '@emotion/react': () => import('@emotion/react'),
-  '@grafana/data': grafanaData,
+  '@grafana/data': () => import('@grafana/data'),
   '@grafana/data/unstable': () => import('@grafana/data/unstable'),
-  '@grafana/runtime': grafanaRuntime,
+  '@grafana/runtime': () => import('@grafana/runtime'),
   '@grafana/runtime/unstable': () => import('@grafana/runtime/unstable'),
   '@grafana/slate-react': () => import('slate-react'),
-  '@grafana/ui': grafanaUI,
+  '@grafana/ui': loadGrafanaUI,
   '@grafana/ui/unstable': () => import('@grafana/ui/unstable'),
   '@kusto/monaco-kusto': () => import('@kusto/monaco-kusto'),
   'app/core/app_events': {
@@ -77,7 +86,7 @@ export const sharedDependenciesMap = {
   'app/core/table_model': { default: TableModel, __useDefault: true },
   'app/core/time_series': { default: TimeSeries, __useDefault: true },
   'app/core/time_series2': { default: TimeSeries, __useDefault: true },
-  'app/core/utils/datemath': grafanaData.dateMath,
+  'app/core/utils/datemath': () => import('@grafana/data').then((module) => module.dateMath),
   'app/core/utils/flatten': flatten,
   'app/core/utils/kbn': {
     default: kbn,

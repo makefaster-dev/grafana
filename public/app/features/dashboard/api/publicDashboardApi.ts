@@ -13,7 +13,7 @@ import {
   type SessionUser,
 } from 'app/features/dashboard/components/ShareModal/SharePublicDashboard/SharePublicDashboardUtils';
 import { type DashboardModel } from 'app/features/dashboard/state/DashboardModel';
-import { DashboardScene } from 'app/features/dashboard-scene/scene/DashboardScene';
+import { type DashboardScene } from 'app/features/dashboard-scene/scene/DashboardScene';
 import {
   type PublicDashboardListWithPagination,
   type PublicDashboardListWithPaginationResponse,
@@ -21,6 +21,20 @@ import {
 
 function isFetchBaseQueryError(error: unknown): error is { error: FetchError } {
   return typeof error === 'object' && error != null && 'error' in error;
+}
+
+// Duck-typed check instead of `instanceof DashboardScene` so this store module,
+// which is loaded at boot, does not statically pull the scene class (and the
+// whole dashboard-scene graph) into the initial bundle. DashboardModel has no
+// `setState`, so the presence of scene state + setState identifies a scene.
+function isDashboardScene(dashboard: unknown): dashboard is DashboardScene {
+  return (
+    typeof dashboard === 'object' &&
+    dashboard != null &&
+    'state' in dashboard &&
+    'setState' in dashboard &&
+    typeof dashboard.setState === 'function'
+  );
 }
 
 export const getConfigError = (err: unknown) => ({
@@ -55,7 +69,7 @@ export const publicDashboardApi = createApi({
       { dashboard: DashboardModel | DashboardScene; payload: Partial<PublicDashboardSettings> }
     >({
       query: (params) => {
-        const dashUid = params.dashboard instanceof DashboardScene ? params.dashboard.state.uid : params.dashboard.uid;
+        const dashUid = isDashboardScene(params.dashboard) ? params.dashboard.state.uid : params.dashboard.uid;
         return {
           url: `/dashboards/uid/${dashUid}/public-dashboards`,
           method: 'POST',
@@ -70,7 +84,7 @@ export const publicDashboardApi = createApi({
             : t('public-dashboard.email-sharing.success-creation', 'Your dashboard is ready for external sharing');
         dispatch(notifyApp(createSuccessNotification(message)));
 
-        if (dashboard instanceof DashboardScene) {
+        if (isDashboardScene(dashboard)) {
           dashboard.setState({
             meta: { ...dashboard.state.meta, publicDashboardEnabled: data.isEnabled },
           });
@@ -81,7 +95,7 @@ export const publicDashboardApi = createApi({
         }
       },
       invalidatesTags: (result, error, { dashboard }) => [
-        { type: 'PublicDashboard', id: dashboard instanceof DashboardScene ? dashboard.state.uid : dashboard.uid },
+        { type: 'PublicDashboard', id: isDashboardScene(dashboard) ? dashboard.state.uid : dashboard.uid },
       ],
     }),
     updatePublicDashboard: builder.mutation<
@@ -92,7 +106,7 @@ export const publicDashboardApi = createApi({
       }
     >({
       query: ({ payload, dashboard }) => {
-        const dashUid = dashboard instanceof DashboardScene ? dashboard.state.uid : dashboard.uid;
+        const dashUid = isDashboardScene(dashboard) ? dashboard.state.uid : dashboard.uid;
         return {
           url: `/dashboards/uid/${dashUid}/public-dashboards/${payload.uid}`,
           method: 'PATCH',
@@ -122,7 +136,7 @@ export const publicDashboardApi = createApi({
       }
     >({
       query: ({ payload, dashboard }) => {
-        const dashUid = dashboard instanceof DashboardScene ? dashboard.state.uid : dashboard.uid;
+        const dashUid = isDashboardScene(dashboard) ? dashboard.state.uid : dashboard.uid;
         return {
           url: `/dashboards/uid/${dashUid}/public-dashboards/${payload.uid}`,
           method: 'PATCH',
@@ -136,7 +150,7 @@ export const publicDashboardApi = createApi({
           : t('public-dashboard.configuration.success-pause', 'Your dashboard access has been paused');
         dispatch(notifyApp(createSuccessNotification(message)));
 
-        if (dashboard instanceof DashboardScene) {
+        if (isDashboardScene(dashboard)) {
           dashboard.setState({
             meta: { ...dashboard.state.meta, publicDashboardEnabled: data.isEnabled },
           });
@@ -159,7 +173,7 @@ export const publicDashboardApi = createApi({
       }
     >({
       query: ({ payload, dashboard }) => {
-        const dashUid = dashboard instanceof DashboardScene ? dashboard.state.uid : dashboard.uid;
+        const dashUid = isDashboardScene(dashboard) ? dashboard.state.uid : dashboard.uid;
         return {
           url: `/dashboards/uid/${dashUid}/public-dashboards/${payload.uid}`,
           method: 'PATCH',
@@ -244,7 +258,7 @@ export const publicDashboardApi = createApi({
         );
         dispatch(publicDashboardApi.util?.resetApiState());
 
-        if (dashboard instanceof DashboardScene) {
+        if (isDashboardScene(dashboard)) {
           dashboard.setState({
             meta: { ...dashboard.state.meta, publicDashboardEnabled: false },
           });

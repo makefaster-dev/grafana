@@ -3,7 +3,10 @@ import { Suspense, lazy } from 'react';
 import { config } from '@grafana/runtime';
 import { contextSrv } from 'app/core/services/context_srv';
 
-import { addCustomRightAction } from '../../dashboard/components/DashNav/DashNav';
+// Import the action registry directly rather than through DashNav so the boot
+// path does not pull the whole dashboard toolbar (and its dashboard-scene
+// dependencies) into the initial bundle.
+import { registerDynamicDashNavAction } from '../../dashboard-scene/utils/registerDynamicDashNavAction';
 
 import { getRulesPermissions } from './utils/access-control';
 import { GRAFANA_RULES_SOURCE_NAME } from './utils/datasource';
@@ -17,7 +20,7 @@ export function initAlerting() {
   const alertingEnabled = config.unifiedAlertingEnabled;
 
   if (contextSrv.hasPermission(grafanaRulesPermissions.read)) {
-    addCustomRightAction({
+    registerDynamicDashNavAction('right', {
       show: () => alertingEnabled,
       component: ({ dashboard }) =>
         alertingEnabled ? (

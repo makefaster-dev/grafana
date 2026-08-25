@@ -1,8 +1,15 @@
 import { type TypedVariableModel, type VariableModel } from '@grafana/data';
 import { type SceneObject, SceneVariableSet, sceneGraph } from '@grafana/scenes';
+import { setVariablesCompatibilityImpl } from 'app/features/templating/variablesCompatibilityRegistry';
 
 import { DashboardScene } from '../scene/DashboardScene';
 import { sceneVariablesSetToVariables } from '../serialization/sceneVariablesSetToVariables';
+
+// Registered at module scope so template_srv (loaded at boot) can reach this
+// implementation through the registry without statically importing the
+// dashboard-scene graph. Every module that sets window.__grafanaSceneContext
+// imports this module, so the impl is in place before a scene context exists.
+setVariablesCompatibilityImpl(getVariablesCompatibility);
 
 export function getVariablesCompatibility(sceneObject: SceneObject): TypedVariableModel[] {
   // When a panel is being edited, scope variables to that panel's ancestry.

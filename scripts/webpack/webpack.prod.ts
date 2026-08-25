@@ -52,7 +52,9 @@ export default (env: Env = {}) => {
           },
           default: {
             priority: -20,
-            chunks: 'all',
+            // 'async' so application code only referenced from dynamic imports
+            // is not packed into the eagerly loaded entry chunks.
+            chunks: 'async',
             test: /.*[jt]sx?$/,
             reuseExistingChunk: true,
           },
