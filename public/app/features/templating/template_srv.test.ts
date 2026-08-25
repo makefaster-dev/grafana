@@ -15,6 +15,11 @@ import {
 import { VariableFormatID } from '@grafana/schema';
 import { setupDataSources } from 'app/features/alerting/unified/testSetup/datasources';
 
+// Side-effect import: registers the scene variables-compatibility impl that
+// template_srv resolves through a registry when a scene context is set. In the
+// app the modules that set window.__grafanaSceneContext register it.
+import 'app/features/dashboard-scene/utils/getVariablesCompatibility';
+
 import { silenceConsoleOutput } from '../../../test/core/utils/silenceConsoleOutput';
 import { initTemplateSrv } from '../../../test/helpers/initTemplateSrv';
 import { mockDataSource } from '../alerting/unified/mocks';
